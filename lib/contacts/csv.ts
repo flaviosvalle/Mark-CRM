@@ -1,5 +1,5 @@
 import { perfilDoPais, type DocumentoDoTitular } from "@/lib/legal/perfil-do-pais";
-import { normalizePhoneBR } from "@/lib/webhooks/inbound";
+import { normalizePhoneDoPais } from "@/lib/channels/phone-variants";
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
 /**
  * Parser de CSV para importação de contatos — RFC 4180, zero dependências.
@@ -345,8 +345,10 @@ export interface LinhaNormalizada {
  * Decisão do dono do produto, 2026-08-24: o público é brasileiro, então assumir
  * `+55` é a leitura certa de uma planilha sem DDI — e é o que a ingestão já fazia.
  */
-export function normalizaTelefone(raw: string): string | null {
-  return normalizePhoneBR(raw);
+export function normalizaTelefone(raw: string, pais?: string | null): string | null {
+  // Sem país (ou Brasil), `normalizePhoneDoPais` é exatamente `normalizePhoneBR`.
+  // Com o país da organização, vale a régua dele (Portugal: `912345678` → `+351…`).
+  return normalizePhoneDoPais(raw, pais);
 }
 
 /**
@@ -389,6 +391,8 @@ export function mapLinha(
   /** O exemplo de telefone do PAÍS da organização; sem ele, a mensagem de erro
    *  ensinava o DDI brasileiro a quem importa uma planilha de Lisboa. */
   telefoneExemplo?: string,
+  /** O país da organização (`organizations.country`); vazio = régua brasileira. */
+  pais?: string | null,
 ): { contato: LinhaNormalizada; motivo: string | null } {
   const _t = t || ((x) => x);
   const doc = documento ?? perfilDoPais(null).documento;
@@ -415,7 +419,7 @@ export function mapLinha(
 
   const phoneRaw = get("phone_number");
   if (phoneRaw !== "") {
-    const phone = normalizaTelefone(phoneRaw);
+    const phone = normalizaTelefone(phoneRaw, pais);
     if (phone === null) {
       return {
         contato: {},

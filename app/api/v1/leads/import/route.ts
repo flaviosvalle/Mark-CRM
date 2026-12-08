@@ -35,6 +35,7 @@ import { contatosDonosDosExtras } from "@/lib/channels/contato-por-telefone";
 import { canonicalPhoneBR, phoneLookupVariants } from "@/lib/channels/phone-variants";
 import { CSV_MAX_BYTES, CSV_MAX_DATA_ROWS, decodificarCsv } from "@/lib/contacts/csv";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
 import { lerPlanilhaDeLeads, type ErroDaLinha } from "@/lib/leads/planilha";
 import { createLeadHandler } from "@/app/api/v1/leads/_handler";
 import { logger } from "@/lib/logger";
@@ -138,7 +139,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail("validation_failed", t(decodificado.erro), 422, { requestId });
   }
 
-  const lido = lerPlanilhaDeLeads(decodificado.texto, t);
+  // O telefone sem `+` segue o país da organização (Portugal: `912345678` → `+351…`).
+  const perfil = await perfilDaOrganizacao(await createClient(), orgId);
+  const lido = lerPlanilhaDeLeads(decodificado.texto, t, perfil.codigo);
   if ("erro" in lido) {
     return fail("validation_failed", lido.erro, 422, { requestId });
   }

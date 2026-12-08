@@ -48,7 +48,9 @@ describe("lerPlanilhaDeLeads — mensagens de erro passam por t()", () => {
     const csv = "nome,valor\nNegócio,abc\n";
     const resultado = lerPlanilhaDeLeads(csv, gritar);
     if ("erro" in resultado) throw new Error("não deveria ser erro de planilha inteira");
-    expect(resultado.erros[0]!.motivo).toBe('VALOR NO RECONOCIDO ("abc") — ESCRÍBALO ASÍ: 1.200,00');
+    expect(resultado.erros[0]!.motivo).toBe(
+      'VALOR NO RECONOCIDO ("abc") — ESCRÍBALO ASÍ: 1.200,00',
+    );
   });
 
   it("telefone não reconhecido — traduz por completo", () => {
@@ -66,7 +68,9 @@ describe("lerPlanilhaDeLeads — mensagens de erro passam por t()", () => {
     const csv = "nome,valor\nNegócio,abc\n";
     const resultado = lerPlanilhaDeLeads(csv);
     if ("erro" in resultado) throw new Error("não deveria ser erro de planilha inteira");
-    expect(resultado.erros[0]!.motivo).toBe('valor não reconhecido ("abc") — escreva assim: 1.200,00');
+    expect(resultado.erros[0]!.motivo).toBe(
+      'valor não reconhecido ("abc") — escreva assim: 1.200,00',
+    );
   });
 });
 
@@ -82,7 +86,11 @@ describe("lerPlanilhaDeLeads — todo apelido de coluna cai no seu campo", () =>
 
   // célula que o campo entende + o que sai dela no lead
   const CAMPOS: Record<string, { celula: string; le: (l: Lead) => unknown; esperado: unknown }> = {
-    titulo: { celula: "Reforma", le: (l) => [l.title, l.nome_do_contato], esperado: ["Reforma", null] },
+    titulo: {
+      celula: "Reforma",
+      le: (l) => [l.title, l.nome_do_contato],
+      esperado: ["Reforma", null],
+    },
     contato: { celula: "Ana", le: (l) => l.nome_do_contato, esperado: "Ana" },
     telefone: { celula: "11999998888", le: (l) => l.telefone, esperado: "+5511999998888" },
     email: { celula: "ana@exemplo.com", le: (l) => l.email, esperado: "ana@exemplo.com" },
@@ -94,24 +102,45 @@ describe("lerPlanilhaDeLeads — todo apelido de coluna cai no seu campo", () =>
 
   const APELIDOS: ReadonlyArray<readonly [campo: string, apelido: string]> = [
     // pt-BR / en (o que já existia)
-    ...["nome", "titulo", "título", "lead", "negocio", "negócio", "oportunidade", "empresa", "assunto"].map(
-      (a) => ["titulo", a] as const,
+    ...[
+      "nome",
+      "titulo",
+      "título",
+      "lead",
+      "negocio",
+      "negócio",
+      "oportunidade",
+      "empresa",
+      "assunto",
+    ].map((a) => ["titulo", a] as const),
+    ...["nome do contato", "contato", "responsavel", "responsável", "pessoa"].map(
+      (a) => ["contato", a] as const,
     ),
-    ...["nome do contato", "contato", "responsavel", "responsável", "pessoa"].map((a) => ["contato", a] as const),
     ...["telefone", "celular", "whatsapp", "fone", "phone"].map((a) => ["telefone", a] as const),
     ...["email", "e-mail"].map((a) => ["email", a] as const),
-    ...["descricao", "descrição", "observacao", "observação", "observacoes", "observações", "notas", "detalhes"].map(
-      (a) => ["descricao", a] as const,
-    ),
+    ...[
+      "descricao",
+      "descrição",
+      "observacao",
+      "observação",
+      "observacoes",
+      "observações",
+      "notas",
+      "detalhes",
+    ].map((a) => ["descricao", a] as const),
     ...["valor", "preco", "preço", "ticket", "value"].map((a) => ["valor", a] as const),
     ...["origem", "fonte", "canal", "source"].map((a) => ["origem", a] as const),
     ...["tags", "etiquetas", "marcadores"].map((a) => ["etiquetas", a] as const),
     // es — como o Excel escreve, com acento e caixa
     ...["Nombre", "Oportunidad", "Asunto"].map((a) => ["titulo", a] as const),
-    ...["Nombre del contacto", "Contacto", "Responsable", "Persona"].map((a) => ["contato", a] as const),
+    ...["Nombre del contacto", "Contacto", "Responsable", "Persona"].map(
+      (a) => ["contato", a] as const,
+    ),
     ...["Teléfono", "Móvil"].map((a) => ["telefone", a] as const),
     ...["Correo", "Correo electrónico"].map((a) => ["email", a] as const),
-    ...["Descripción", "Observación", "Observaciones", "Detalles"].map((a) => ["descricao", a] as const),
+    ...["Descripción", "Observación", "Observaciones", "Detalles"].map(
+      (a) => ["descricao", a] as const,
+    ),
     ...["Precio", "Importe", "Monto"].map((a) => ["valor", a] as const),
     ...["Origen", "Fuente"].map((a) => ["origem", a] as const),
   ];
@@ -175,7 +204,11 @@ describe("lerPlanilhaDeLeads — planilha em espanhol", () => {
     const resultado = lerPlanilhaDeLeads("Nome,Teléfono,Correo\nLoja,11999998888,a@b.co\n");
     if ("erro" in resultado) throw new Error(`planilha recusada: ${resultado.erro}`);
     expect(resultado.colunasIgnoradas).toEqual([]);
-    expect(resultado.leads[0]).toMatchObject({ title: "Loja", telefone: "+5511999998888", email: "a@b.co" });
+    expect(resultado.leads[0]).toMatchObject({
+      title: "Loja",
+      telefone: "+5511999998888",
+      email: "a@b.co",
+    });
   });
 
   it("dois cabeçalhos do mesmo campo: o primeiro vale, o segundo é dito como ignorado", () => {
@@ -190,5 +223,22 @@ describe("lerPlanilhaDeLeads — planilha em espanhol", () => {
     expect(resultado).toEqual({
       erro: "A planilha precisa de uma coluna com o nome do negócio ou do contato. Encontrei: Teléfono, Correo.",
     });
+  });
+});
+
+describe("lerPlanilhaDeLeads — telefone pelo país da organização", () => {
+  it("Portugal: nacional ganha +351 e o número de outro país com indicativo passa", () => {
+    const lido = lerPlanilhaDeLeads(
+      "nome,telefone\nRui,912 345 678\nAna,+55 (11) 99999-8888\nJoão,11999998888\nEva,1133334444\n",
+      undefined,
+      "PT",
+    );
+    if ("erro" in lido) throw new Error(lido.erro);
+    expect(lido.leads.map((l) => l.telefone)).toEqual([
+      "+351912345678",
+      "+5511999998888",
+      "+5511999998888",
+      null,
+    ]);
   });
 });

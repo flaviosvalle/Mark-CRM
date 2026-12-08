@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { normalizePhoneDoPais } from "@/lib/channels/phone-variants";
 import { normalizarTag, normalizarTags } from "@/lib/contacts/tag-normalizada";
 import {
   MAXIMO_DE_ETIQUETAS_NO_FILTRO,
@@ -232,7 +233,9 @@ function telefoneDoPais(perfil: PerfilDoPais) {
   const brasileiro = perfil.codigo === PAIS_PADRAO;
   return z
     .string()
-    .transform((valor) => (brasileiro ? normalizarTelefoneBR(valor) : valor))
+    .transform((valor) =>
+      brasileiro ? normalizarTelefoneBR(valor) : (normalizePhoneDoPais(valor, perfil.codigo) ?? valor),
+    )
     .refine((valor) => PHONE_REGEX.test(valor), { message: mensagemDoTelefone(perfil) })
     .optional();
 }
@@ -260,7 +263,7 @@ function normalizarTelefoneBR(valor: string): string {
  */
 export function mensagemDoTelefone(perfil: PerfilDoPais): string {
   if (perfil.codigo !== PAIS_PADRAO) {
-    return `Telefone deve estar em formato E.164 (${perfil.telefoneExemplo})`;
+    return `Telefone deve incluir o indicativo do país (ex.: ${perfil.telefoneExemplo})`;
   }
   const exemploNacional = perfil.telefoneExemplo.replace(/^\+55/, "");
   return `Telefone deve ter DDD + número (ex.: ${exemploNacional}) ou o formato E.164 (${perfil.telefoneExemplo})`;

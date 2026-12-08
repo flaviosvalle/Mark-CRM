@@ -113,6 +113,8 @@ export const ORIGEM_DA_PLANILHA = "importacao_planilha";
 export function lerPlanilhaDeLeads(
   conteudo: string,
   t?: (text: string) => string,
+  /** O país da organização (`organizations.country`); vazio = régua brasileira. */
+  pais?: string | null,
 ): ResultadoDaLeitura | { erro: string } {
   const _t = t || ((x) => x);
   const linhas = parseCsv(conteudo).filter((l) => l.some((c) => c.trim() !== ""));
@@ -173,7 +175,7 @@ export function lerPlanilhaDeLeads(
     }
 
     const telefoneTexto = valor("telefone");
-    const telefone = telefoneTexto === "" ? null : normalizaTelefone(telefoneTexto);
+    const telefone = telefoneTexto === "" ? null : normalizaTelefone(telefoneTexto, pais);
     if (telefoneTexto !== "" && telefone === null) {
       // Telefone ilegível NÃO derruba a linha: o negócio entra sem contato, e a
       // pessoa corrige um card em vez de reimportar a planilha inteira. Mas o

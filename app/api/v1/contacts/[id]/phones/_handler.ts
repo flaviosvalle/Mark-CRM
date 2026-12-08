@@ -15,11 +15,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { audit } from "@/lib/audit";
 import type { AuditAction } from "@/lib/audit/actions";
 import { ApiError } from "@/lib/api/types";
-import { canonicalPhoneBR, normalizePhoneBR } from "@/lib/channels/phone-variants";
+import {
+  canonicalPhoneBR,
+  normalizePhoneBR,
+  normalizePhoneDoPais,
+} from "@/lib/channels/phone-variants";
 import { PAIS_PADRAO, perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
 import {
   mensagemDoTelefone,
-  PHONE_REGEX,
   type TelefoneExtraCreate,
   type TelefoneExtraPatch,
 } from "@/lib/schemas/contacts";
@@ -125,18 +128,15 @@ async function fichaViva(ctx: TelefoneCtx): Promise<{ id: string; phone_number: 
 
 /**
  * O número no formato E.164, pela MESMA régua do `PATCH /contacts/{id}` (`telefoneDoPais`):
- * no Brasil o nacional ganha o +55; fora dele só vale quem já veio em E.164. Sem isso, numa
+ * no Brasil o nacional ganha o +55; fora dele vale a régua do país (`normalizePhoneDoPais`):
+ * internacional com máscara, `00`, e o nacional de Portugal. Sem isso, numa
  * organização estrangeira `1123456789` virava `+551123456789`, e o telefone de outro país
  * era gravado como brasileiro.
  */
 async function numeroCanonico(ctx: TelefoneCtx, bruto: string): Promise<string> {
   const perfil = await perfilDaOrganizacao(ctx.supabase, ctx.organizationId);
   const brasileiro = perfil.codigo === PAIS_PADRAO;
-  const e164 = brasileiro
-    ? normalizePhoneBR(bruto)
-    : PHONE_REGEX.test(bruto.trim())
-      ? bruto.trim()
-      : null;
+  const e164 = brasileiro ? normalizePhoneBR(bruto) : normalizePhoneDoPais(bruto, perfil.codigo);
   if (!e164) {
     throw new ApiError(
       422,

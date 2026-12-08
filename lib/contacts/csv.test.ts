@@ -234,6 +234,29 @@ describe("normalizaTelefone", () => {
   });
 });
 
+describe("normalizaTelefone com o país da organização", () => {
+  it.each([
+    ["912345678", "+351912345678"],
+    ["912 345 678", "+351912345678"],
+    ["+55 11 99999-8888", "+5511999998888"],
+    ["0044 7700 900123", "+447700900123"],
+  ])("PT: %s → %s", (raw, esperado) => {
+    expect(normalizaTelefone(raw, "PT")).toBe(esperado);
+  });
+
+  it("PT: celular brasileiro sem DDI ganha +55; fixo brasileiro sem DDI não", () => {
+    expect(normalizaTelefone("(11) 99999-8888", "PT")).toBe("+5511999998888");
+    expect(normalizaTelefone("(11) 3333-4444", "PT")).toBeNull();
+  });
+
+  it("mapLinha usa o país recebido", () => {
+    const { indices } = mapHeader(["Nome", "Telefone"]);
+    const { contato, motivo } = mapLinha(["Rui", "912345678"], indices, undefined, undefined, "+351912345678", "PT");
+    expect(motivo).toBeNull();
+    expect(contato.phone_number).toBe("+351912345678");
+  });
+});
+
 describe("normalizaData", () => {
   it("aceita ISO e BR", () => {
     expect(normalizaData("1990-05-12")).toBe("1990-05-12");

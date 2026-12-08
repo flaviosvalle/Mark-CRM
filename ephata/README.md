@@ -12,6 +12,7 @@ Este repositório é o fork do [DeskcommCRM](https://github.com/melgarafael/Desk
 | `POST /api/v1/contacts/:id/block` (idempotente; o token não desbloqueia) | `app/api/v1/contacts/[id]/block` |
 | `tax_id` e `tax_id_country` em `companies`, NIF/NIPC validado (migração 9348) | `supabase/migrations`, `supabase/baseline.sql` |
 | Telefone sem `+` segue o país da organização (PT: `+351`, nunca `+55`) | `lib/channels/phone-variants.ts`, webhook de captação |
+| Cadastro, telefone extra e importações aceitam o telefone de qualquer país com indicativo (com espaços, traços ou `00`) | `lib/channels/phone-variants.ts`, `lib/schemas/contacts.ts`, `lib/contacts/csv.ts`, `lib/leads/planilha.ts` |
 | Imagens publicadas em `ghcr.io/flaviosvalle/*`; o kit instala estas e não as do original | `hostgator-setup-kit/_common.sh` (`IMG_NS`), `docker-compose.prod.yml` |
 
 Os workflows do original estão desligados no GitHub deste fork, exceto **"Publicar imagem Docker (GHCR)"**. O Dependabot foi retirado.

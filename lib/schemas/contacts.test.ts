@@ -182,17 +182,29 @@ describe("telefone nacional da organização brasileira (#3301)", () => {
     }
   });
 
-  it("organização de outro país segue aceitando SÓ o formato internacional completo", () => {
+  it("organização de outro país aceita o número de qualquer país com indicativo, e o nacional dela", () => {
     const criarPT = contactCreateSchemaDoPais(PT);
-    // O nacional brasileiro não passa por lá: o DDD não diz nada a quem
-    // cadastra em Lisboa, e aceitá-lo gravaria `+5511999998888` para um número
-    // que ninguém digitou.
-    for (const entrada of ["11999998888", "(11) 99999-8888", "912345678"]) {
-      expect(criarPT.safeParse({ phone_number: entrada }).success, entrada).toBe(false);
+    // Sem indicativo, só passam o nacional dela e o celular brasileiro
+    // inconfundível; o fixo brasileiro e o local de outro país são recusados.
+    for (const entrada of ["(11) 3333-4444", "07700 900123", "612345678"]) {
+      const r = criarPT.safeParse({ phone_number: entrada });
+      expect(r.success, entrada).toBe(false);
+      expect(r.success ? "" : r.error.issues[0]?.message, entrada).toContain("indicativo do país");
     }
-    const ok = criarPT.safeParse({ phone_number: "+351912345678" });
-    expect(ok.success).toBe(true);
-    expect(ok.success && ok.data.phone_number).toBe("+351912345678");
+    for (const [entrada, gravado] of [
+      ["+351912345678", "+351912345678"],
+      ["912 345 678", "+351912345678"],
+      ["+55 (11) 99999-8888", "+5511999998888"],
+      ["+44 7700 900123", "+447700900123"],
+      ["0033 6 12 34 56 78", "+33612345678"],
+      ["5511999998888", "+5511999998888"],
+      ["(11) 99999-8888", "+5511999998888"],
+      ["11999998888", "+5511999998888"],
+    ]) {
+      const r = criarPT.safeParse({ phone_number: entrada });
+      expect(r.success, entrada).toBe(true);
+      expect(r.success && r.data.phone_number, entrada).toBe(gravado);
+    }
   });
 
   it("a régua SEM perfil continua exigindo o + (o Brasil de quem não tem organização em mãos)", () => {
