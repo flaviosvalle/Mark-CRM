@@ -217,7 +217,33 @@ services:
     # Bumpar faz parte do release.
     image: ${WAHA_IMAGE:-devlikeapro/waha:latest-2026.7.2}
     restart: unless-stopped
+    # Versão do WhatsApp Web buscada a CADA arranque (docker/waha/versao-do-whatsapp-web.js).
+    #
+    # O NOWEB apresenta-se ao WhatsApp com a versão gravada na imagem. Quando o
+    # WhatsApp a deixa de aceitar, todas as ligações caem com "Connection Failure"
+    # — inclusive a geração do QR — até sair imagem nova e alguém a instalar.
+    # Medido numa VPS real: 2026-12-01, imagem 2026.7.2, 36 h sem WhatsApp.
+    #
+    # Seguro por desenho: o WAHA só usa a versão buscada se for MAIOR que a
+    # embutida, e uma busca que falha deixa a variável vazia (= versão embutida).
+    # `WAHA_NOWEB_WA_VERSION` no `.env` fixa a versão e salta a busca.
+    # O ENTRYPOINT original da imagem é `tini --` + `/entrypoint.sh`: aqui só se
+    # exporta a variável antes, e o resto é o mesmo processo de sempre.
+    entrypoint:
+      - /usr/bin/tini
+      - --
+      - /bin/sh
+      - -c
+      - |
+        if [ -z "$${WAHA_NOWEB_WA_VERSION}" ]; then
+          WAHA_NOWEB_WA_VERSION="$$(node /deskcomm/versao-do-whatsapp-web.js)" || WAHA_NOWEB_WA_VERSION=""
+        fi
+        export WAHA_NOWEB_WA_VERSION
+        echo "WAHA_NOWEB_WA_VERSION=$${WAHA_NOWEB_WA_VERSION:-(versão embutida)}"
+        exec /entrypoint.sh
+    command: []
     environment:
+      WAHA_NOWEB_WA_VERSION: ${WAHA_NOWEB_WA_VERSION:-}
       # Prefixo sha512: faz o WAHA HASHEAR o X-Api-Key recebido e comparar com este
       # hash. Sem o prefixo ele compara literal → o app (que manda o plaintext) toma 401.
       WAHA_API_KEY: "sha512:${WAHA_API_KEY_SHA512}"
@@ -258,6 +284,7 @@ services:
     volumes:
       - waha-data:/app/.sessions          # sessões pareadas (QR) — perder = re-parear
       - waha-media:/app/.media
+      - ./docker/waha/versao-do-whatsapp-web.js:/deskcomm/versao-do-whatsapp-web.js:ro
     logging: *default-logging
     networks: [internal]
 
